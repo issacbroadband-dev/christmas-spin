@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Lucky Spin</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f3d2e; color: #222; min-height: 100vh; padding: 16px; line-height: 1.45; }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { color: #fff; text-align: center; font-size: 1.6rem; margin: 8px 0 4px; }
+  .sub { color: #cfe5da; text-align: center; margin: 0 0 16px; }
+  .card { background: #fffaf2; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+  h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  p.hint { color: #6b6257; font-size: .86rem; margin: 4px 0 10px; }
+  label { display: block; font-size: .9rem; font-weight: 600; margin: 8px 0 4px; }
+  input[type=text], input[type=url], select, textarea { width: 100%; font-size: 16px; padding: 10px;
+    border: 1px solid #cbbfae; border-radius: 10px; background: #fff; color: #222; font-family: inherit; }
+  button { font-size: 1rem; font-weight: 600; border: 0; border-radius: 10px; padding: 11px 16px;
+    background: #b3202c; color: #fff; cursor: pointer; font-family: inherit; }
+  button.alt { background: #e9e0d0; color: #3a332a; }
+  button.big { width: 100%; padding: 15px; font-size: 1.1rem; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .row > select, .row > input { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 400;
+    border: 1px solid #cbbfae; border-radius: 99px; padding: 6px 12px; background: #fff; }
+  .group { border: 1px dashed #cbbfae; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  .group .row { justify-content: space-between; }
+  .error { color: #b3202c; font-weight: 600; }
+  .warn { background: #fff0c2; border-radius: 10px; padding: 10px; font-size: .88rem; }
+  .center { text-align: center; }
+  .wheelbox { position: relative; width: 100%; max-width: 360px; margin: 0 auto 12px; }
+  .wheelbox canvas { width: 100%; display: block; }
+  .pointer { position: absolute; top: -6px; left: 50%; margin-left: -14px; width: 0; height: 0; z-index: 1;
+    border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 28px solid #222; }
+  #resultImg { width: 100%; border-radius: 12px; margin-bottom: 10px; }
+  .link { font-size: .8rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎄 Christmas Lucky Spin 🎁</h1>
+  <p class="sub" id="subtitle">Draw a name for your gift exchange</p>
+
+  <!-- Organizer -->
+  <section id="setup" hidden>
+    <div class="card">
+      <h2>1. Event</h2>
+      <label for="title">Event name</label>
+      <input type="text" id="title" placeholder="Family Christmas 2026">
+      <label for="budget">Gift budget (optional)</label>
+      <input type="text" id="budget" placeholder="e.g. RM50">
+      <label for="date">Exchange date (optional)</label>
+      <input type="text" id="date" placeholder="e.g. 25 Dec, 7pm">
+    </div>
+    <div class="card">
+      <h2>2. Participants</h2>
+      <p class="hint">One name per line. Each name must be different.</p>
+      <textarea id="names" rows="7" placeholder="Alice&#10;Ben&#10;Chloe&#10;David"></textarea>
+    </div>
+    <div class="card">
+      <h2>3. Pairs that can't draw each other</h2>
+      <p class="hint">For example a couple. Works both ways.</p>
+      <div id="pairs"></div>
+      <button class="alt" id="addPair">+ Add pair</button>
+    </div>
+    <div class="card">
+      <h2>4. Groups that can't draw each other</h2>
+      <p class="hint">Nobody draws someone from their own group (e.g. one household).</p>
+      <div id="groups"></div>
+      <button class="alt" id="addGroup">+ Add group</button>
+      <label class="row" style="font-weight:400;margin-top:12px">
+        <input type="checkbox" id="noSwap"> Also stop two people drawing each other (A→B and B→A)
+      </label>
+    </div>
+    <div class="card">
+      <h2>5. Create the link</h2>
+      <p class="hint" id="hostHint">The link opens this page, so the page needs to be online.</p>
+      <label for="base">Web address of this page</label>
+      <input type="url" id="base" placeholder="https://your-site.netlify.app/">
+      <p id="baseWarn" class="warn" hidden>This address only works on your own computer. Put this file online (for example drag its folder to app.netlify.com/drop), then paste the new address here.</p>
+      <p><button class="big" id="create">Create draw link</button></p>
+      <p class="error" id="error" role="alert"></p>
+    </div>
+    <div class="card" id="output" hidden></div>
+  </section>
+
+  <!-- Participant -->
+  <section id="play" hidden>
+    <div class="card center">
+      <p id="info" class="hint"></p>
+      <div id="who">
+        <label for="me">Who are you?</label>
+        <select id="me"></select>
+      </div>
+      <h2 id="hello"></h2>
+      <div class="wheelbox" id="wheelbox"><div class="pointer"></div><canvas id="wheel" width="720" height="720"></canvas></div>
+      <button class="big" id="spin">Spin the wheel 🎡</button>
+    </div>
+    <div class="card center" id="result" hidden>
+      <img id="resultImg" alt="">
+      <button class="big" id="save">📲 Save to my phone</button>
+      <p class="hint">If the button doesn't work, press and hold the picture, then choose Save.</p>
+    </div>
+  </section>
+
+  <section id="bad" class="card" hidden>This link is incomplete or damaged. Ask the organizer to send it again.</section>
+</main>
+
+<script>
+// ---------- logic ----------
+function randInt(n) {
+  const a = new Uint32Array(1), limit = Math.floor(4294967296 / n) * n;
+  do crypto.getRandomValues(a); while (a[0] >= limit);
+  return a[0] % n;
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// allowed[i][j]: may i give to j
+function buildAllowed(n, pairs, groups) {
+  const m = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i !== j));
+  const block = (a, b) => { if (a >= 0 && b >= 0) m[a][b] = m[b][a] = false; };
+  pairs.forEach(([a, b]) => block(a, b));
+  groups.forEach(g => g.forEach(a => g.forEach(b => block(a, b))));
+  return m;
+}
+function draw(allowed, noSwap) {
+  const n = allowed.length;
+  const valid = r => r.every((t, i) => allowed[i][t] && !(noSwap && r[t] === i));
+  // Shuffle and check: every valid draw is equally likely.
+  const order = [...Array(n).keys()];
+  for (let k = 0; k < 5000; k++) { shuffle(order); if (valid(order)) return order.slice(); }
+  // Tight rules: search, always filling the most restricted person first.
+  const res = Array(n).fill(-1), taken = Array(n).fill(false);
+  let steps = 0;
+  const options = i => {
+    const o = [];
+    for (let j = 0; j < n; j++) if (!taken[j] && allowed[i][j] && !(noSwap && res[j] === i)) o.push(j);
+    return o;
+  };
+  const solve = left => {
+    if (!left) return true;
+    if (++steps > 200000) return false;
+    let who = -1, best = null;
+    for (let i = 0; i < n; i++) if (res[i] < 0) {
+      const o = options(i);
+      if (!best || o.length < best.length) { who = i; best = o; }
+    }
+    for (const j of shuffle(best)) {
+      res[who] = j; taken[j] = true;
+      if (solve(left - 1)) return true;
+      res[who] = -1; taken[j] = false;
+    }
+    return false;
+  };
+  return solve(n) ? res.slice() : null;
+}
+// Scrambled so names can't be read straight from the link (not real encryption).
+function scramble(bytes, seed) {
+  let s = seed >>> 0 || 1;
+  return bytes.map(b => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return b ^ (s & 255); });
+}
+function encode(obj) {
+  const seed = randInt(4294967295) + 1;
+  const body = scramble(new TextEncoder().encode(JSON.stringify(obj)), seed);
+  const head = [seed >>> 24, seed >>> 16 & 255, seed >>> 8 & 255, seed & 255];
+  let bin = "";
+  [...head, ...body].forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decode(text) {
+  const bin = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+  const b = Uint8Array.from(bin, c => c.charCodeAt(0));
+  const seed = (b[0] << 24 | b[1] << 16 | b[2] << 8 | b[3]) >>> 0;
+  return JSON.parse(new TextDecoder().decode(scramble(b.slice(4), seed)));
+}
+// ---------- end logic ----------
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+// ---------- organizer ----------
+let pairs = [], groups = [];
+const names = () => $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
+
+function persist() {
+  store.set("spin-setup", { title: $("title").value, budget: $("budget").value, date: $("date").value,
+    names: $("names").value, pairs, groups, noSwap: $("noSwap").checked, base: $("base").value });
+}
+function renderRules() {
+  const list = names();
+  $("pairs").replaceChildren(...pairs.map((p, i) => {
+    const pick = side => {
+      const s = el("select", { onchange: () => { p[side] = s.value; persist(); } }, el("option", { value: "", textContent: "Choose…" }),
+        ...list.map(n => el("option", { value: n, textContent: n })));
+      s.value = list.includes(p[side]) ? p[side] : "";
+      return s;
+    };
+    return el("div", { className: "row" }, pick(0), "✕", pick(1),
+      el("button", { className: "alt", textContent: "Remove", onclick: () => { pairs.splice(i, 1); renderRules(); persist(); } }));
+  }));
+  $("groups").replaceChildren(...groups.map((g, i) => el("div", { className: "group" },
+    el("div", { className: "row" }, el("strong", { textContent: "Group " + (i + 1) }),
+      el("button", { className: "alt", textContent: "Remove", onclick: () => { groups.splice(i, 1); renderRules(); persist(); } })),
+    el("div", { className: "chips" }, ...(list.length ? list.map(n => {
+      const c = el("input", { type: "checkbox", checked: g.includes(n), onchange: () => {
+        c.checked ? g.push(n) : g.splice(g.indexOf(n), 1); persist(); } });
+      return el("label", {}, c, n);
+    }) : ["Add participants first."]))
+  )));
+}
+function copyButton(text, label) {
+  const b = el("button", { textContent: label, onclick: async () => {
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; }
+    catch { prompt("Copy this link:", text); }
+  } });
+  return b;
+}
+function create() {
+  $("error").textContent = ""; $("output").hidden = true;
+  const list = names(), fail = m => { $("error").textContent = m; };
+  if (list.length < 3) return fail("Add at least 3 participants.");
+  if (new Set(list.map(n => n.toLowerCase())).size !== list.length) return fail("Two names are the same. Add an initial to tell them apart.");
+  const idx = n => list.indexOf(n);
+  const allowed = buildAllowed(list.length, pairs.map(p => [idx(p[0]), idx(p[1])]), groups.map(g => g.map(idx).filter(i => i >= 0)));
+  const stuck = list.filter((_, i) => !allowed[i].some(Boolean));
+  if (stuck.length) return fail(stuck.join(", ") + " has nobody they are allowed to draw. Remove some rules.");
+  const res = draw(allowed, $("noSwap").checked);
+  if (!res) return fail("No draw can satisfy all these rules. Remove a pair or group, or untick the swap option.");
+
+  const base = $("base").value.trim().split("#")[0];
+  if (!base) return fail("Enter the web address of this page.");
+  const event = { id: randInt(1e9).toString(36), t: $("title").value.trim(), b: $("budget").value.trim(), d: $("date").value.trim(), n: list };
+  const groupLink = base + "#" + encode({ ...event, r: res });
+  const personal = list.map((name, i) => [name, base + "#" + encode({ ...event, me: i, to: res[i] })]);
+
+  $("output").replaceChildren(
+    el("h2", { textContent: "✅ Draw is ready" }),
+    el("p", { className: "hint", textContent: "Send one kind of link only. Creating again makes a new draw, so don't re-create after you have sent links." }),
+    el("h2", { textContent: "Option A: one link for the group chat" }),
+    el("p", { className: "hint", textContent: "Everyone picks their own name and spins. Easy, but it relies on honesty: someone could pick another name on another device." }),
+    copyButton(groupLink, "Copy group link"),
+    el("h2", { textContent: "Option B: private link for each person (more secret)", style: "margin-top:18px" }),
+    el("p", { className: "hint", textContent: "Send each person only their own link, in a private message." }),
+    ...personal.map(([name, url]) => el("div", { className: "row" }, el("span", { textContent: name, style: "flex:1" }), copyButton(url, "Copy")))
+  );
+  $("output").hidden = false;
+  $("output").dataset.group = groupLink;
+  $("output").scrollIntoView({ behavior: "smooth" });
+}
+function initSetup() {
+  $("setup").hidden = false;
+  const s = store.get("spin-setup") || {};
+  ["title", "budget", "date", "names"].forEach(k => $(k).value = s[k] || "");
+  pairs = s.pairs || []; groups = s.groups || []; $("noSwap").checked = !!s.noSwap;
+  const online = location.protocol.startsWith("http") && !/^(localhost|127\.|\[::1\])/.test(location.hostname);
+  $("base").value = online ? location.href.split("#")[0] : (s.base || "");
+  const checkBase = () => { $("baseWarn").hidden = /^https?:\/\/(?!localhost|127\.)/i.test($("base").value); };
+  checkBase();
+  renderRules();
+  $("setup").addEventListener("input", () => { checkBase(); persist(); });
+  $("names").addEventListener("change", renderRules);
+  $("addPair").onclick = () => { pairs.push(["", ""]); renderRules(); persist(); };
+  $("addGroup").onclick = () => { groups.push([]); renderRules(); persist(); };
+  $("create").onclick = create;
+}
+
+// ---------- participant ----------
+const COLORS = ["#b3202c", "#1f7a53", "#d99a1e", "#2b5f9e", "#8a3b78"];
+function drawWheel(labels) {
+  const c = $("wheel").getContext("2d"), R = 360, slice = 2 * Math.PI / labels.length;
+  c.clearRect(0, 0, 720, 720);
+  labels.forEach((name, i) => {
+    c.beginPath(); c.moveTo(R, R); c.arc(R, R, R - 6, i * slice, (i + 1) * slice); c.closePath();
+    // avoid two touching slices with the same colour
+    let k = i % COLORS.length;
+    if (i === labels.length - 1 && k === 0) k = 2;
+    c.fillStyle = COLORS[k]; c.fill();
+    c.strokeStyle = "#fffaf2"; c.lineWidth = 3; c.stroke();
+    c.save(); c.translate(R, R); c.rotate((i + .5) * slice);
+    c.fillStyle = "#fff"; c.textAlign = "right"; c.textBaseline = "middle";
+    c.font = "bold " + Math.max(18, Math.min(38, 420 / labels.length + 12)) + "px sans-serif";
+    c.fillText(name, R - 28, 0, R - 100); c.restore();
+  });
+  c.beginPath(); c.arc(R, R, 42, 0, 2 * Math.PI); c.fillStyle = "#fffaf2"; c.fill();
+}
+function fitText(c, text, y, size, color) {
+  c.fillStyle = color;
+  do c.font = "bold " + size + "px sans-serif"; while (c.measureText(text).width > 940 && --size > 20);
+  c.fillText(text, 540, y);
+}
+function resultCard(ev, me, to) {
+  const cv = el("canvas", { width: 1080, height: 1350 }), c = cv.getContext("2d");
+  c.fillStyle = "#0f3d2e"; c.fillRect(0, 0, 1080, 1350);
+  c.fillStyle = "#fffaf2"; c.fillRect(40, 40, 1000, 1270);
+  c.textAlign = "center";
+  fitText(c, "🎄 🎁 🎄", 200, 96, "#222");
+  fitText(c, ev.t || "Christmas Gift Exchange", 340, 64, "#0f3d2e");
+  fitText(c, me + ", you are buying a gift for", 510, 46, "#6b6257");
+  fitText(c, to, 720, 150, "#b3202c");
+  if (ev.b) fitText(c, "Budget: " + ev.b, 920, 50, "#222");
+  if (ev.d) fitText(c, "Exchange: " + ev.d, 1010, 50, "#222");
+  fitText(c, "🤫 Keep it a secret!", 1200, 48, "#6b6257");
+  return cv;
+}
+function initPlay(ev) {
+  $("play").hidden = false;
+  const personal = Number.isInteger(ev.me), key = "spin-done-" + ev.id;
+  $("subtitle").textContent = ev.t || "Christmas gift exchange";
+  $("info").textContent = [ev.b && "Budget: " + ev.b, ev.d && "Exchange: " + ev.d].filter(Boolean).join(" · ");
+  const done = personal ? null : store.get(key);
+  const current = () => personal ? ev.me : done ?? (($("me").value === "") ? -1 : Number($("me").value));
+  let rotation = 0;
+
+  const wheelFor = i => ev.n.filter((_, j) => j !== i);
+  function refresh() {
+    const i = current();
+    $("spin").disabled = i < 0;
+    drawWheel(i < 0 ? ev.n : wheelFor(i));
+  }
+  function show(i) {
+    const to = ev.n[personal ? ev.to : ev.r[i]];
+    const card = resultCard(ev, ev.n[i], to);
+    $("resultImg").src = card.toDataURL("image/png");
+    $("resultImg").alt = ev.n[i] + ", you are buying a gift for " + to;
+    let file = null;
+    card.toBlob(b => file = new File([b], "my-christmas-draw.png", { type: "image/png" }));
+    $("save").onclick = async () => {
+      // Phones: share sheet has "Save Image". Elsewhere: download the file.
+      if (file && navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ files: [file] }); return; }
+        catch (e) { if (e.name === "AbortError") return; }
+      }
+      el("a", { href: $("resultImg").src, download: "my-christmas-draw.png" }).click();
+    };
+    $("result").hidden = false;
+  }
+  function spin() {
+    const i = current();
+    if (i < 0) return;
+    if (!personal && !confirm("Are you " + ev.n[i] + "? You can only draw as one person on this device.")) return;
+    if (!personal) store.set(key, i);
+    $("spin").disabled = true; $("me").disabled = true;
+    const labels = wheelFor(i), win = labels.indexOf(ev.n[personal ? ev.to : ev.r[i]]);
+    const slice = 360 / labels.length;
+    // pointer is at the top (270deg in canvas terms)
+    const stop = 270 - (win + .5) * slice + (randInt(70) - 35) / 100 * slice;
+    rotation = 360 * 6 + ((stop % 360) + 360) % 360;
+    const anim = $("wheel").animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${rotation}deg)` }],
+      { duration: 5000, easing: "cubic-bezier(.15,.7,.1,1)", fill: "forwards" });
+    anim.onfinish = () => { $("spin").textContent = "Done 🎉"; show(i); $("result").scrollIntoView({ behavior: "smooth" }); };
+  }
+
+  if (personal) {
+    $("who").hidden = true;
+    $("hello").textContent = "Hi " + ev.n[ev.me] + "!";
+  } else {
+    $("me").replaceChildren(el("option", { value: "", textContent: "Choose your name…" }),
+      ...ev.n.map((n, i) => el("option", { value: i, textContent: n })));
+    $("me").onchange = refresh;
+    if (done != null) { $("who").hidden = true; $("wheelbox").hidden = true; $("spin").hidden = true;
+      $("hello").textContent = "Hi " + ev.n[done] + ", here is your draw again."; show(done); return; }
+  }
+  refresh();
+  $("spin").onclick = spin;
+}
+
+// ---------- start ----------
+window.addEventListener("hashchange", () => location.reload());
+if (location.hash.length > 1) {
+  try {
+    const ev = decode(location.hash.slice(1));
+    if (!Array.isArray(ev.n) || !(Array.isArray(ev.r) || Number.isInteger(ev.to))) throw new Error("bad");
+    initPlay(ev);
+  } catch { $("play").hidden = true; $("bad").hidden = false; }
+} else initSetup();
+</script>
+</body>
+</html>
