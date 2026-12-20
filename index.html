@@ -143,9 +143,11 @@
         <label for="me">你是谁？</label>
         <select id="me"></select>
       </div>
+      <div id="phone" hidden><p class="hint" id="phoneCount"></p><div class="chips" id="phoneNames" style="justify-content:center;margin-bottom:10px"></div></div>
       <h2 id="hello"></h2>
       <div class="wheelbox" id="wheelbox"><div class="pointer" id="pointer"></div><canvas id="wheel" width="720" height="720"></canvas><canvas id="rim" width="720" height="720" aria-hidden="true"></canvas><div class="hub" aria-hidden="true">🎅</div></div>
       <button class="big" id="spin">转动转盘 🎡</button>
+      <button class="big alt" id="next" hidden></button>
     </div>
     <div class="card center" id="result" hidden>
       <img id="resultImg" alt="">
@@ -565,6 +567,7 @@ function resultCard(ev, me, to) {
   fitText(c, "🤫 记得保密哦！", 1200, 48, "#6b6257");
   return cv;
 }
+const PER_PHONE = 4;
 function initPlay(ev, src) {
   $("play").hidden = false;
   const personal = src.me != null, done = src.done;
@@ -598,7 +601,8 @@ function initPlay(ev, src) {
   async function spin() {
     const i = current();
     if (i < 0) return;
-    if (!personal && !confirm("你是 " + ev.n[i] + " 吗？一部电话只可以帮一个人抽哦。")) return;
+    if (!personal && !confirm("帮 " + ev.n[i] + " 抽吗？一部电话最多帮 " + PER_PHONE + " 个人抽。")) return;
+    if (!personal && src.mine().length >= PER_PHONE) return location.reload();
     initSound();
     $("spin").disabled = true; $("me").disabled = true; $("spin").textContent = "转紧啦… 🎶";
     $("wheelbox").classList.add("spinning");
@@ -637,22 +641,50 @@ function initPlay(ev, src) {
       $("wheel").style.transform = `rotate(${end}deg)`;
       $("wheelbox").classList.remove("spinning");
       $("spin").textContent = "抽好了 🎉";
-      show(i, to); reveal(to, giftOf(ev, to)); src.after?.();
+      show(i, to); reveal(to, giftOf(ev, to)); src.after?.(i, to); if (!personal) offerNext();
     };
     requestAnimationFrame(frame);
     setTimeout(finish, time + 500); // in case the screen was off and frames stopped
   }
 
-  const drawn = () => { $("who").hidden = true; $("wheelbox").hidden = true; $("spin").hidden = true;
-    $("hello").textContent = "Hi " + ev.n[done.i] + "，这是你之前抽到的结果。"; show(done.i, done.to); };
-  if (done) return drawn();
+  const hideWheel = () => { $("who").hidden = true; $("wheelbox").hidden = true; $("spin").hidden = true; };
+  // reloading gives the next person a clean page with nothing of the last result on it
+  function offerNext() {
+    $("next").textContent = src.mine().length < PER_PHONE ? "换下一个人抽 🔄" : "返回";
+    $("next").hidden = false;
+    $("next").onclick = () => location.reload();
+    $("phone").hidden = true;
+  }
+  if (done) {
+    hideWheel();
+    $("hello").textContent = "Hi " + ev.n[done.i] + "，这是你之前抽到的结果。";
+    return show(done.i, done.to);
+  }
   if (personal) {
     $("who").hidden = true;
     $("hello").textContent = "Hi " + ev.n[src.me] + "！";
   } else {
+    const mine = src.mine();
     $("me").replaceChildren(el("option", { value: "", textContent: "选你的名字…" }),
-      ...ev.n.map((n, i) => el("option", { value: i, textContent: n })));
+      ...ev.n.map((n, i) => el("option", { value: i, textContent: n })).filter((_, i) => !mine.includes(i)));
     $("me").onchange = refresh;
+    if (mine.length) {
+      $("phone").hidden = false;
+      $("phoneCount").textContent = `这部电话抽过 ${mine.length}/${PER_PHONE} 个人，按名字看结果：`;
+      $("phoneNames").replaceChildren(...mine.map(i => el("button", { className: "alt", textContent: ev.n[i], onclick: async () => {
+        if (!confirm("只给 " + ev.n[i] + " 本人看哦。要打开吗？")) return;
+        let to;
+        try { to = await src.peek(i); } catch (e) { return alert(e.message); }
+        hideWheel(); offerNext();
+        $("hello").textContent = "Hi " + ev.n[i] + "，这是你抽到的结果。";
+        show(i, to); src.after?.(i, to);
+      } })));
+    }
+    if (mine.length >= PER_PHONE) {
+      hideWheel();
+      $("hello").textContent = `这部电话已经帮 ${PER_PHONE} 个人抽了，其他人请用另一部电话。`;
+      return;
+    }
   }
   refresh();
   $("spin").onclick = spin;
@@ -662,46 +694,58 @@ function initPlay(ev, src) {
 function initStatic(ev) {
   const personal = Number.isInteger(ev.me), key = "spin-done-" + ev.id;
   const toName = i => ev.n[personal ? ev.to : ev.r[i]];
-  const i = personal ? null : store.get(key);
+  // older versions stored a single number here
+  const mine = () => [].concat(store.get(key) ?? []);
   initPlay(ev, {
     me: personal ? ev.me : null,
-    done: i == null ? null : { i, to: toName(i) },
-    draw: async i => { if (!personal) store.set(key, i); return toName(i); }
+    done: null,
+    mine,
+    peek: async i => toName(i),
+    draw: async i => { if (!personal) store.set(key, [...new Set([...mine(), i])]); return toName(i); }
   });
 }
 
 async function initLive(script, id, kind, secret) {
-  const store_ = "spin-live-" + id, key = kind === "p" ? secret : store.get(store_);
-  const view = () => call(script, { action: "view", id, key: kind === "p" ? secret : store.get(store_) });
+  const slot = "spin-live-" + id, personal = kind === "p";
+  const ask = key => call(script, { action: "view", id, key });
+  let saved = personal ? [] : [].concat(store.get(slot) ?? []);
+  // older versions stored one bare key
+  saved = (await Promise.all(saved.map(async x => {
+    if (typeof x !== "string") return x;
+    const old = await ask(x);
+    return old.me && { i: old.me.i, key: x };
+  }))).filter(Boolean);
+  if (!personal) store.set(slot, saved);
+  const mine = () => personal ? [] : (store.get(slot) || []).map(x => x.i);
+  const keyOf = i => (store.get(slot) || []).find(x => x.i === i)?.key;
+  // On a shared phone the board names only the person whose result is open.
+  let open = null;
   const renderBoard = v => {
     $("boardbox").hidden = false;
     $("board").replaceChildren(...(v.board.length
-      ? v.board.map(x => el("li", { className: x.from ? "me" : "", textContent: (x.from || "xxxx") + " 送给 " + x.to }))
+      ? v.board.map(x => {
+        const from = personal ? x.from : open && x.to === open.to ? v.n[open.i] : null;
+        return el("li", { className: from ? "me" : "", textContent: (from || "xxxx") + " 送给 " + x.to });
+      })
       : [el("li", { textContent: "还没有人抽，快来抢第一！" })]));
   };
-  const update = () => view().then(renderBoard).catch(() => {});
-  const v = await call(script, { action: "view", id, key });
-  if (kind === "p" && !v.me) throw new Error("这个 link 已经失效，请问主办人。");
+  const update = () => ask(personal ? secret : undefined).then(renderBoard).catch(() => {});
+  const v = await ask(personal ? secret : undefined);
+  if (personal && !v.me) throw new Error("这个 link 已经失效，请问主办人。");
   initPlay({ id, t: v.t, b: v.b, d: v.d, n: v.n, g: v.g }, {
-    me: v.me ? v.me.i : null,
-    done: v.me && v.me.to ? { i: v.me.i, to: v.me.to } : null,
+    me: personal ? v.me.i : null,
+    done: personal && v.me.to ? { i: v.me.i, to: v.me.to } : null,
+    mine,
+    peek: async i => (await ask(keyOf(i))).me.to,
     draw: async i => {
-      const r = await call(script, { action: "spin", id, i, key: kind === "p" ? secret : undefined });
-      if (kind !== "p") store.set(store_, r.key);
+      const r = await call(script, { action: "spin", id, i, key: personal ? secret : undefined });
+      if (!personal) store.set(slot, [...(store.get(slot) || []).filter(x => x.i !== r.i), { i: r.i, key: r.key }]);
       return r.to;
     },
-    after: update
+    after: (i, to) => { open = { i, to }; update(); }
   });
   renderBoard(v);
   setInterval(() => { if (!document.hidden) update(); }, 20000);
-}
-
-function showMaster(title, people, linkFor) {
-  $("master").hidden = false;
-  $("subtitle").textContent = title || "圣诞礼物交换";
-  $("masterList").replaceChildren(...people.map(p => el("div", { className: "row" },
-    el("span", { style: "flex:1", textContent: `${p.name} → ${p.to}` + (p.gift ? `（${p.gift}）` : "") + (p.spun === undefined ? "" : p.spun ? " ✅" : " ⏳ 还没抽") }),
-    copyButton(linkFor(p), "Copy 他的 link"))));
 }
 
 async function initLiveMaster(script, id, admin) {
