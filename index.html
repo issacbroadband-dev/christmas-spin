@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hans-MY">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Christmas Lucky Spin</title>
+<title>圣诞幸运转盘</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #0f3d2e; color: #222; min-height: 100vh; padding: 16px; line-height: 1.45; }
+    background: radial-gradient(circle at 50% 0, #1d5c46, #0f3d2e 45%, #07211a) fixed; color: #222; min-height: 100vh; padding: 16px; line-height: 1.45; }
   main { max-width: 480px; margin: 0 auto; }
   h1 { color: #fff; text-align: center; font-size: 1.6rem; margin: 8px 0 4px; }
   .sub { color: #cfe5da; text-align: center; margin: 0 0 16px; }
@@ -37,55 +37,102 @@
   .pointer { position: absolute; top: -6px; left: 50%; margin-left: -14px; width: 0; height: 0; z-index: 1;
     border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 28px solid #222; }
   #resultImg { width: 100%; border-radius: 12px; margin-bottom: 10px; }
-  .link { font-size: .8rem; }
+  main { position: relative; z-index: 1; }
+  ul.board { list-style: none; padding: 0; margin: 0; }
+  ul.board li { padding: 8px 10px; border-bottom: 1px solid #e9e0d0; }
+  ul.board li.me { background: #fff0c2; font-weight: 700; border-radius: 8px; }
+  h1 { text-shadow: 0 0 12px #ffd76a99; }
+  #snow, #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #snow { z-index: 0; }
+  #mute { position: fixed; right: 10px; bottom: 10px; z-index: 30; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #fffaf2; }
+  .lights { display: flex; justify-content: space-between; margin: -10px 0 4px; }
+  .lights i { width: 10px; height: 14px; border-radius: 50%; color: #ff4d5a; background: currentColor; box-shadow: 0 0 10px 2px currentColor; animation: twinkle 1.2s infinite alternate; }
+  .lights i:nth-child(4n+2) { color: #ffd34d; animation-delay: .3s; }
+  .lights i:nth-child(4n+3) { color: #4dff9a; animation-delay: .6s; }
+  .lights i:nth-child(4n) { color: #4db8ff; animation-delay: .9s; }
+  @keyframes twinkle { to { opacity: .25; } }
+  #rim { position: absolute; inset: 0; }
+  .hub { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 20%; aspect-ratio: 1; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 36px; background: radial-gradient(#fff, #ffe29a); border: 4px solid #c8951a; box-shadow: 0 3px 10px #0007; }
+  .wheelbox.spinning { filter: drop-shadow(0 0 18px #ffd34d); }
+  #spin:not(:disabled) { background: linear-gradient(#e63946, #9d1420); box-shadow: 0 0 0 3px #ffd34d; animation: pulse 1.3s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.04); box-shadow: 0 0 22px 6px #ffd34daa; } }
+  #reveal { position: fixed; inset: 0; z-index: 10; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: #fff; background: #04150fee; }
+  #reveal[hidden] { display: none; }
+  #confetti { z-index: 2; }
+  .rays { position: absolute; top: 50%; left: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0;
+    background: repeating-conic-gradient(#ffd34d33 0 8deg, transparent 8deg 20deg); border-radius: 50%; animation: turn 24s linear infinite; transition: opacity .6s; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .open .rays { opacity: 1; }
+  .stage { position: relative; z-index: 3; width: 100%; max-width: 420px; }
+  .gift { font-size: 130px; animation: shake .45s infinite; }
+  @keyframes shake { 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(12deg) scale(1.15); } }
+  .prize { display: none; }
+  .open .gift, .open .wait { display: none; }
+  .open .prize { display: block; animation: pop .8s cubic-bezier(.2,1.8,.4,1); }
+  @keyframes pop { from { transform: scale(0) rotate(-20deg); } }
+  #wish { font-size: 1.5rem; font-weight: 700; margin: -12px 0 24px; }
+  #winner { font-size: clamp(2.6rem, 14vw, 4.5rem); font-weight: 900; margin: 14px 0 24px; color: #ffd34d; overflow-wrap: anywhere;
+    text-shadow: 0 0 20px #ffb300, 0 4px 0 #9d1420; animation: glow 1s infinite alternate; }
+  @keyframes glow { to { text-shadow: 0 0 45px #ffd34d, 0 4px 0 #9d1420; } }
+  .prize button { margin-bottom: 10px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } #snow, #confetti { display: none; } }
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
 <main>
-  <h1>🎄 Christmas Lucky Spin 🎁</h1>
-  <p class="sub" id="subtitle">Draw a name for your gift exchange</p>
+  <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1>🎄 圣诞幸运转盘 🎁</h1>
+  <p class="sub" id="subtitle">抽名字，交换圣诞礼物</p>
 
   <!-- Organizer -->
   <section id="setup" hidden>
     <div class="card">
-      <h2>1. Event</h2>
-      <label for="title">Event name</label>
-      <input type="text" id="title" placeholder="Family Christmas 2026">
-      <label for="budget">Gift budget (optional)</label>
-      <input type="text" id="budget" placeholder="e.g. RM50">
-      <label for="date">Exchange date (optional)</label>
-      <input type="text" id="date" placeholder="e.g. 25 Dec, 7pm">
+      <h2>1. 活动资料</h2>
+      <label for="title">活动名称</label>
+      <input type="text" id="title" placeholder="我们家的圣诞节 2026">
+      <label for="budget">礼物预算（可以不填）</label>
+      <input type="text" id="budget" placeholder="例如 RM50">
+      <label for="date">交换礼物日期（可以不填）</label>
+      <input type="text" id="date" placeholder="例如 25/12 晚上7点">
     </div>
     <div class="card">
-      <h2>2. Participants</h2>
-      <p class="hint">One name per line. Each name must be different.</p>
-      <textarea id="names" rows="7" placeholder="Alice&#10;Ben&#10;Chloe&#10;David"></textarea>
+      <h2>2. 参加的人和礼物</h2>
+      <p class="hint">一行一个人，格式：名字 - 礼物。名字不可以重复。</p>
+      <textarea id="names" rows="18" placeholder="名字 - 礼物"></textarea>
     </div>
     <div class="card">
-      <h2>3. Pairs that can't draw each other</h2>
-      <p class="hint">For example a couple. Works both ways.</p>
+      <h2>3. 不可以互抽的两个人</h2>
+      <p class="hint">例如夫妻，两边都抽不到对方。</p>
       <div id="pairs"></div>
-      <button class="alt" id="addPair">+ Add pair</button>
+      <button class="alt" id="addPair">+ 加一对</button>
     </div>
     <div class="card">
-      <h2>4. Groups that can't draw each other</h2>
-      <p class="hint">Nobody draws someone from their own group (e.g. one household).</p>
+      <h2>4. 不可以互抽的小组</h2>
+      <p class="hint">同一组的人不会抽到彼此（例如同一家人）。</p>
       <div id="groups"></div>
-      <button class="alt" id="addGroup">+ Add group</button>
+      <button class="alt" id="addGroup">+ 加一组</button>
       <label class="row" style="font-weight:400;margin-top:12px">
-        <input type="checkbox" id="noSwap"> Also stop two people drawing each other (A→B and B→A)
+        <input type="checkbox" id="noSwap"> 也不要两个人互相抽到对方（A→B 和 B→A）
       </label>
     </div>
     <div class="card">
-      <h2>5. Create the link</h2>
-      <p class="hint" id="hostHint">The link opens this page, so the page needs to be online.</p>
-      <label for="base">Web address of this page</label>
+      <h2>5. 实时抽签榜（可以不填）</h2>
+      <p class="hint">贴上你的 Google Apps Script 网址，大家就能看到谁已经被抽走（抽的人会保密）。不填就没有抽签榜。</p>
+      <input type="url" id="api" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Apps Script 网址">
+    </div>
+    <div class="card">
+      <h2>6. 生成 link</h2>
+      <p class="hint" id="hostHint">大家会用 link 打开这个页面，所以页面要先放上网。</p>
+      <label for="base">这个页面的网址</label>
       <input type="url" id="base" placeholder="https://your-site.netlify.app/">
-      <p id="baseWarn" class="warn" hidden>This address only works on your own computer. Put this file online (for example drag its folder to app.netlify.com/drop), then paste the new address here.</p>
-      <p><button class="big" id="create">Create draw link</button></p>
+      <p id="baseWarn" class="warn" hidden>这个网址只有你自己的电脑打得开。请先把页面放上网，再把新网址贴在这里。</p>
+      <p><button class="big" id="create">生成抽签 link</button></p>
       <p class="error" id="error" role="alert"></p>
     </div>
     <div class="card" id="output" hidden></div>
+    <div class="card" id="mine" hidden></div>
   </section>
 
   <!-- Participant -->
@@ -93,22 +140,50 @@
     <div class="card center">
       <p id="info" class="hint"></p>
       <div id="who">
-        <label for="me">Who are you?</label>
+        <label for="me">你是谁？</label>
         <select id="me"></select>
       </div>
       <h2 id="hello"></h2>
-      <div class="wheelbox" id="wheelbox"><div class="pointer"></div><canvas id="wheel" width="720" height="720"></canvas></div>
-      <button class="big" id="spin">Spin the wheel 🎡</button>
+      <div class="wheelbox" id="wheelbox"><div class="pointer" id="pointer"></div><canvas id="wheel" width="720" height="720"></canvas><canvas id="rim" width="720" height="720" aria-hidden="true"></canvas><div class="hub" aria-hidden="true">🎅</div></div>
+      <button class="big" id="spin">转动转盘 🎡</button>
     </div>
     <div class="card center" id="result" hidden>
       <img id="resultImg" alt="">
-      <button class="big" id="save">📲 Save to my phone</button>
-      <p class="hint">If the button doesn't work, press and hold the picture, then choose Save.</p>
+      <button class="big" id="save">📲 Save 进电话</button>
+      <p class="hint">如果按钮没反应，长按图片再选 Save。</p>
     </div>
   </section>
 
-  <section id="bad" class="card" hidden>This link is incomplete or damaged. Ask the organizer to send it again.</section>
+  <section id="boardbox" class="card" hidden>
+    <h2>🎁 已经被抽走的名字</h2>
+    <ul class="board" id="board"></ul>
+  </section>
+
+  <section id="master" class="card" hidden>
+    <h2>👑 主办人页面</h2>
+    <p class="warn">这里看得到全部结果，这个 link 千万不要分享出去。</p>
+    <div id="masterList"></div>
+  </section>
+
+  <section id="bad" class="card" hidden>这个 link 不完整或坏掉了，请叫主办人再发一次。</section>
 </main>
+
+<div id="reveal" role="dialog" aria-modal="true" aria-label="你的抽签结果" hidden>
+  <div class="rays"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="stage">
+    <div class="gift" aria-hidden="true">🎁</div>
+    <h2 class="wait">拆礼物中…</h2>
+    <div class="prize">
+      <h2>🎄 你要送礼物给 🎄</h2>
+      <div id="winner"></div>
+      <p id="wish"></p>
+      <button class="big" id="save2">📲 Save 进电话</button>
+      <button class="big alt" id="close">关掉</button>
+    </div>
+  </div>
+</div>
+<button id="mute" aria-label="开关声音">🔊</button>
 
 <script>
 // ---------- logic ----------
@@ -190,78 +265,155 @@ const store = {
 
 // ---------- organizer ----------
 let pairs = [], groups = [];
-const names = () => $("names").value.split("\n").map(s => s.trim()).filter(Boolean);
+const DEFAULT_LIST = `铭纬 - 有线earphone
+慧莹 - 蓝牙speaker
+大颜 - 玩具枪
+小颜 - 红色叠杯
+迷你颜 - 玩具吊车
+Joanne-网红水壶
+仪-护手霜
+爸 - RM50现金
+妈 -
+Bronson - 巧克力
+佩汶 - 迷你电动搅碎机
+Aston - 迷你电风扇
+Arthur - 井字棋游戏机
+Jin - 手持风扇
+Meng - 手持风扇
+宸宸 - 医生玩具/玩具车
+哲哲 - 玩具球/车
+芬 - RM50现金`;
+const DEFAULT_PAIRS = [["爸", "妈"], ["仪", "Joanne"]];
+const DEFAULT_GROUPS = [["佩汶", "Bronson", "Aston", "Arthur"], ["铭纬", "慧莹", "大颜", "小颜", "迷你颜"], ["Jin", "Meng", "宸宸", "哲哲"]];
+// each line is "name - gift"; the gift may be empty
+const entries = () => $("names").value.split("\n").map(s => s.trim()).filter(Boolean).map(line => {
+  const m = /^([^-]+?)\s*-\s*(.*)$/.exec(line);
+  return m ? [m[1], m[2]] : [line, ""];
+});
+const names = () => entries().map(e => e[0]);
 
 function persist() {
-  store.set("spin-setup", { title: $("title").value, budget: $("budget").value, date: $("date").value,
-    names: $("names").value, pairs, groups, noSwap: $("noSwap").checked, base: $("base").value });
+  store.set("spin-setup", { v: 3, title: $("title").value, budget: $("budget").value, date: $("date").value,
+    names: $("names").value, pairs, groups, noSwap: $("noSwap").checked, base: $("base").value, api: $("api").value });
 }
 function renderRules() {
   const list = names();
   $("pairs").replaceChildren(...pairs.map((p, i) => {
     const pick = side => {
-      const s = el("select", { onchange: () => { p[side] = s.value; persist(); } }, el("option", { value: "", textContent: "Choose…" }),
+      const s = el("select", { onchange: () => { p[side] = s.value; persist(); } }, el("option", { value: "", textContent: "请选…" }),
         ...list.map(n => el("option", { value: n, textContent: n })));
       s.value = list.includes(p[side]) ? p[side] : "";
       return s;
     };
     return el("div", { className: "row" }, pick(0), "✕", pick(1),
-      el("button", { className: "alt", textContent: "Remove", onclick: () => { pairs.splice(i, 1); renderRules(); persist(); } }));
+      el("button", { className: "alt", textContent: "删除", onclick: () => { pairs.splice(i, 1); renderRules(); persist(); } }));
   }));
   $("groups").replaceChildren(...groups.map((g, i) => el("div", { className: "group" },
-    el("div", { className: "row" }, el("strong", { textContent: "Group " + (i + 1) }),
-      el("button", { className: "alt", textContent: "Remove", onclick: () => { groups.splice(i, 1); renderRules(); persist(); } })),
+    el("div", { className: "row" }, el("strong", { textContent: "第 " + (i + 1) + " 组" }),
+      el("button", { className: "alt", textContent: "删除", onclick: () => { groups.splice(i, 1); renderRules(); persist(); } })),
     el("div", { className: "chips" }, ...(list.length ? list.map(n => {
       const c = el("input", { type: "checkbox", checked: g.includes(n), onchange: () => {
         c.checked ? g.push(n) : g.splice(g.indexOf(n), 1); persist(); } });
       return el("label", {}, c, n);
-    }) : ["Add participants first."]))
+    }) : ["请先填名单。"]))
   )));
 }
 function copyButton(text, label) {
   const b = el("button", { textContent: label, onclick: async () => {
-    try { await navigator.clipboard.writeText(text); b.textContent = "Copied ✓"; }
-    catch { prompt("Copy this link:", text); }
+    try { await navigator.clipboard.writeText(text); b.textContent = "Copy 好了 ✓"; }
+    catch { prompt("请 copy 这个 link：", text); }
   } });
   return b;
 }
-function create() {
+// ---------- live board server ----------
+const apiId = url => (/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/.exec(url.trim()) || [])[1];
+async function call(script, body) {
+  let out;
+  try {
+    // no custom headers: Apps Script cannot answer a CORS preflight
+    const res = await fetch(`https://script.google.com/macros/s/${script}/exec`, { method: "POST", body: JSON.stringify(body) });
+    out = await res.json();
+  } catch { throw new Error("连不到抽签服务器，请检查网络再试一次。"); }
+  if (out.error) throw new Error(out.error);
+  return out;
+}
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+
+function showMine() {
+  const list = store.get("spin-masters") || [];
+  $("mine").hidden = !list.length;
+  $("mine").replaceChildren(el("h2", { textContent: "👑 这部机生成过的抽签" }),
+    ...list.map(m => el("div", { className: "row" }, el("span", { textContent: m.label, style: "flex:1" }),
+      el("button", { className: "alt", textContent: "看结果", onclick: () => { location.href = m.url; } }), copyButton(m.url, "Copy"))));
+}
+
+async function create() {
   $("error").textContent = ""; $("output").hidden = true;
   const list = names(), fail = m => { $("error").textContent = m; };
-  if (list.length < 3) return fail("Add at least 3 participants.");
-  if (new Set(list.map(n => n.toLowerCase())).size !== list.length) return fail("Two names are the same. Add an initial to tell them apart.");
+  if (list.length < 3) return fail("至少要 3 个人。");
+  if (new Set(list.map(n => n.toLowerCase())).size !== list.length) return fail("有两个名字一样，请改一下来分辨。");
   const idx = n => list.indexOf(n);
   const allowed = buildAllowed(list.length, pairs.map(p => [idx(p[0]), idx(p[1])]), groups.map(g => g.map(idx).filter(i => i >= 0)));
   const stuck = list.filter((_, i) => !allowed[i].some(Boolean));
-  if (stuck.length) return fail(stuck.join(", ") + " has nobody they are allowed to draw. Remove some rules.");
+  if (stuck.length) return fail(stuck.join("、") + " 没有人可以抽，请减少一些限制。");
   const res = draw(allowed, $("noSwap").checked);
-  if (!res) return fail("No draw can satisfy all these rules. Remove a pair or group, or untick the swap option.");
+  if (!res) return fail("这些限制下抽不出结果，请删掉一些配对或小组，或取消互抽选项。");
 
   const base = $("base").value.trim().split("#")[0];
-  if (!base) return fail("Enter the web address of this page.");
-  const event = { id: randInt(1e9).toString(36), t: $("title").value.trim(), b: $("budget").value.trim(), d: $("date").value.trim(), n: list };
-  const groupLink = base + "#" + encode({ ...event, r: res });
-  const personal = list.map((name, i) => [name, base + "#" + encode({ ...event, me: i, to: res[i] })]);
+  if (!base) return fail("请填这个页面的网址。");
+  const api = $("api").value.trim(), script = apiId(api);
+  if (api && !script) return fail("抽签榜网址应该像这样：https://script.google.com/macros/s/…/exec");
+
+  const event = { id: newKey().slice(0, 10), t: $("title").value.trim(), b: $("budget").value.trim(), d: $("date").value.trim(), n: list, g: entries().map(e => e[1]) };
+  let groupLink, personal, masterLink;
+  if (script) {
+    const admin = newKey(), keys = list.map(newKey);
+    $("create").disabled = true;
+    try {
+      await call(script, { action: "create", id: event.id, admin, t: event.t, b: event.b, d: event.d,
+        people: list.map((name, i) => ({ name, to: list[res[i]], key: keys[i], gift: event.g[i] })) });
+    } catch (e) { return fail(e.message); }
+    finally { $("create").disabled = false; }
+    const root = `${base}#live.${script}.${event.id}`;
+    groupLink = root;
+    personal = list.map((name, i) => [name, `${root}.p.${keys[i]}`]);
+    masterLink = `${root}.a.${admin}`;
+  } else {
+    groupLink = base + "#" + encode({ ...event, r: res });
+    personal = list.map((name, i) => [name, base + "#" + encode({ ...event, me: i, to: res[i] })]);
+    masterLink = base + "#" + encode({ ...event, r: res, m: 1 });
+  }
+  const label = (event.t || "抽签") + " · " + new Date().toLocaleString("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+  store.set("spin-masters", [{ label, url: masterLink }, ...(store.get("spin-masters") || [])]);
+  showMine();
 
   $("output").replaceChildren(
-    el("h2", { textContent: "✅ Draw is ready" }),
-    el("p", { className: "hint", textContent: "Send one kind of link only. Creating again makes a new draw, so don't re-create after you have sent links." }),
-    el("h2", { textContent: "Option A: one link for the group chat" }),
-    el("p", { className: "hint", textContent: "Everyone picks their own name and spins. Easy, but it relies on honesty: someone could pick another name on another device." }),
-    copyButton(groupLink, "Copy group link"),
-    el("h2", { textContent: "Option B: private link for each person (more secret)", style: "margin-top:18px" }),
-    el("p", { className: "hint", textContent: "Send each person only their own link, in a private message." }),
+    el("h2", { textContent: "✅ 抽签准备好了" }),
+    el("p", { className: "hint", textContent: "只发一种 link 就好。再按一次生成会变成新的抽签，所以发出 link 后不要重新生成。" }),
+    el("h2", { textContent: "👑 主办人 link（自己收好）" }),
+    el("p", { className: "hint", textContent: "看得到全部结果，save 在只有你打得开的地方。" }),
+    copyButton(masterLink, "Copy 主办人 link"),
+    el("h2", { textContent: "方法 A：发一个 link 进群组", style: "margin-top:18px" }),
+    el("p", { className: "hint", textContent: "大家选自己的名字，然后转转盘。" }),
+    copyButton(groupLink, "Copy 群组 link"),
+    el("h2", { textContent: "方法 B：每人一个私人 link（更保密）", style: "margin-top:18px" }),
+    el("p", { className: "hint", textContent: "私下把各自的 link 发给本人。" }),
     ...personal.map(([name, url]) => el("div", { className: "row" }, el("span", { textContent: name, style: "flex:1" }), copyButton(url, "Copy")))
   );
   $("output").hidden = false;
   $("output").dataset.group = groupLink;
+  $("output").dataset.master = masterLink;
   $("output").scrollIntoView({ behavior: "smooth" });
 }
 function initSetup() {
   $("setup").hidden = false;
   const s = store.get("spin-setup") || {};
-  ["title", "budget", "date", "names"].forEach(k => $(k).value = s[k] || "");
-  pairs = s.pairs || []; groups = s.groups || []; $("noSwap").checked = !!s.noSwap;
+  ["title", "budget", "date", "names", "api"].forEach(k => $(k).value = s[k] || "");
+    pairs = s.pairs || []; groups = s.groups || []; $("noSwap").checked = !!s.noSwap;
+  if (s.v !== 3) {
+    $("names").value = DEFAULT_LIST;
+    pairs = DEFAULT_PAIRS.map(p => [...p]); groups = DEFAULT_GROUPS.map(g => [...g]);
+  }
   const online = location.protocol.startsWith("http") && !/^(localhost|127\.|\[::1\])/.test(location.hostname);
   $("base").value = online ? location.href.split("#")[0] : (s.base || "");
   const checkBase = () => { $("baseWarn").hidden = /^https?:\/\/(?!localhost|127\.)/i.test($("base").value); };
@@ -272,53 +424,153 @@ function initSetup() {
   $("addPair").onclick = () => { pairs.push(["", ""]); renderRules(); persist(); };
   $("addGroup").onclick = () => { groups.push([]); renderRules(); persist(); };
   $("create").onclick = create;
+  showMine();
 }
 
 // ---------- participant ----------
-const COLORS = ["#b3202c", "#1f7a53", "#d99a1e", "#2b5f9e", "#8a3b78"];
+const COLORS = ["#c1121f", "#13764a", "#e0a100", "#1d5fa8", "#8a2f7a"];
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 function drawWheel(labels) {
   const c = $("wheel").getContext("2d"), R = 360, slice = 2 * Math.PI / labels.length;
   c.clearRect(0, 0, 720, 720);
   labels.forEach((name, i) => {
-    c.beginPath(); c.moveTo(R, R); c.arc(R, R, R - 6, i * slice, (i + 1) * slice); c.closePath();
+    c.beginPath(); c.moveTo(R, R); c.arc(R, R, R - 28, i * slice, (i + 1) * slice); c.closePath();
     // avoid two touching slices with the same colour
     let k = i % COLORS.length;
     if (i === labels.length - 1 && k === 0) k = 2;
-    c.fillStyle = COLORS[k]; c.fill();
-    c.strokeStyle = "#fffaf2"; c.lineWidth = 3; c.stroke();
+    const g = c.createRadialGradient(R, R, 40, R, R, R);
+    g.addColorStop(0, "#fff6"); g.addColorStop(.6, "#fff0"); g.addColorStop(1, "#0004");
+    c.fillStyle = COLORS[k]; c.fill(); c.fillStyle = g; c.fill();
+    c.strokeStyle = "#ffe29a"; c.lineWidth = 4; c.stroke();
     c.save(); c.translate(R, R); c.rotate((i + .5) * slice);
     c.fillStyle = "#fff"; c.textAlign = "right"; c.textBaseline = "middle";
+    c.shadowColor = "#0008"; c.shadowBlur = 6;
     c.font = "bold " + Math.max(18, Math.min(38, 420 / labels.length + 12)) + "px sans-serif";
-    c.fillText(name, R - 28, 0, R - 100); c.restore();
+    c.fillText(name, R - 62, 0, R - 150);
+    c.font = "26px sans-serif"; c.fillText("❄", R - 34, 0);
+    c.restore();
   });
-  c.beginPath(); c.arc(R, R, 42, 0, 2 * Math.PI); c.fillStyle = "#fffaf2"; c.fill();
+}
+function drawRim(phase) {
+  const c = $("rim").getContext("2d"), R = 360;
+  c.clearRect(0, 0, 720, 720);
+  c.beginPath(); c.arc(R, R, R - 18, 0, 2 * Math.PI); c.lineWidth = 30; c.strokeStyle = "#8f0f1a"; c.stroke();
+  for (const r of [R - 33, R - 3]) { c.beginPath(); c.arc(R, R, r, 0, 2 * Math.PI); c.lineWidth = 5; c.strokeStyle = "#e8b83a"; c.stroke(); }
+  for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12, on = (i + phase) % 2 === 0;
+    c.beginPath(); c.arc(R + (R - 18) * Math.cos(a), R + (R - 18) * Math.sin(a), 9, 0, 2 * Math.PI);
+    c.shadowColor = "#fff3b0"; c.shadowBlur = on ? 18 : 0;
+    c.fillStyle = on ? "#fffbe0" : "#c9962c"; c.fill();
+  }
+  c.shadowBlur = 0;
+}
+
+// ---------- sound ----------
+let audio, muted = !!store.get("spin-muted");
+function initSound() {
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+}
+function tone(freq, delay, length, type = "sine", volume = .2) {
+  if (muted || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(.001, t + length);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
+}
+const bell = (f, delay) => { tone(f, delay, .5); tone(f * 2.76, delay, .25, "sine", .06); };
+// Jingle Bells (public domain), then a closing chord
+function fanfare() {
+  [[659, 0], [659, .16], [659, .32], [659, .56], [659, .72], [659, .88], [659, 1.12], [784, 1.28], [523, 1.46], [587, 1.62], [659, 1.78]]
+    .forEach(([f, d]) => bell(f, d));
+  [523, 659, 784, 1047].forEach(f => bell(f, 2.15));
+}
+
+// ---------- snow and confetti ----------
+function particles(canvas, list, step) {
+  const c = canvas.getContext("2d");
+  let last = 0, id;
+  const frame = now => {
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (canvas.width !== innerWidth || canvas.height !== innerHeight) { canvas.width = innerWidth; canvas.height = innerHeight; }
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    list.forEach(p => step(c, p, dt, canvas));
+    id = requestAnimationFrame(frame);
+  };
+  id = requestAnimationFrame(frame);
+  return () => { cancelAnimationFrame(id); c.clearRect(0, 0, canvas.width, canvas.height); };
+}
+function startSnow() {
+  if (calm()) return;
+  const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, v: .03 + Math.random() * .07, s: Math.random() * 6 }));
+  particles($("snow"), flakes, (c, p, dt, cv) => {
+    p.y = (p.y + p.v * dt) % 1; p.s += dt;
+    c.fillStyle = "#fffc"; c.beginPath(); c.arc(p.x * cv.width + Math.sin(p.s) * 14, p.y * cv.height, p.r, 0, 7); c.fill();
+  });
+}
+function confettiBurst() {
+  if (calm()) return () => {};
+  const icons = ["🎄", "⭐", "🎁", "❄️"];
+  const bits = Array.from({ length: 180 }, (_, i) => {
+    const a = Math.random() * 2 * Math.PI, v = 150 + Math.random() * 600;
+    return { x: innerWidth / 2, y: innerHeight / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 300, spin: Math.random() * 10,
+      color: COLORS[i % COLORS.length], icon: i % 9 ? null : icons[i / 9 % icons.length] };
+  });
+  return particles($("confetti"), bits, (c, p, dt, cv) => {
+    p.vx *= 1 - 1.2 * dt; p.vy = p.vy * (1 - 1.2 * dt) + 420 * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.spin += dt * 6;
+    if (p.y > cv.height + 30) { p.y = -30; p.x = Math.random() * cv.width; p.vx = 0; p.vy = 40; }
+    c.save(); c.translate(p.x, p.y); c.rotate(p.spin);
+    if (p.icon) { c.font = "26px sans-serif"; c.fillText(p.icon, -13, 9); }
+    else { c.fillStyle = p.color; c.fillRect(-5, -3, 10, 6 * Math.abs(Math.cos(p.spin)) + 2); }
+    c.restore();
+  });
+}
+function reveal(name, gift) {
+  const box = $("reveal");
+  let stopConfetti = () => {};
+  $("winner").textContent = name;
+  $("wish").textContent = gift ? "礼物：" + gift : "";
+  box.classList.remove("open"); box.hidden = false;
+  [0, .4, .8, 1.2].forEach(d => tone(180 + d * 250, d, .3, "triangle"));
+  const timer = setTimeout(() => {
+    box.classList.add("open"); fanfare(); stopConfetti = confettiBurst();
+    navigator.vibrate?.([100, 60, 100, 60, 300]);
+    $("save2").focus();
+  }, calm() ? 0 : 1800);
+  $("close").onclick = () => { clearTimeout(timer); stopConfetti(); box.hidden = true; $("result").scrollIntoView({ behavior: "smooth" }); };
 }
 function fitText(c, text, y, size, color) {
   c.fillStyle = color;
   do c.font = "bold " + size + "px sans-serif"; while (c.measureText(text).width > 940 && --size > 20);
   c.fillText(text, 540, y);
 }
+const giftOf = (ev, name) => ev.g?.[ev.n.indexOf(name)] || "";
 function resultCard(ev, me, to) {
   const cv = el("canvas", { width: 1080, height: 1350 }), c = cv.getContext("2d");
   c.fillStyle = "#0f3d2e"; c.fillRect(0, 0, 1080, 1350);
   c.fillStyle = "#fffaf2"; c.fillRect(40, 40, 1000, 1270);
+  c.strokeStyle = "#b3202c"; c.lineWidth = 14; c.strokeRect(64, 64, 952, 1222);
+  c.strokeStyle = "#e0a100"; c.lineWidth = 5; c.strokeRect(88, 88, 904, 1174);
+  c.font = "64px sans-serif"; c.textAlign = "center";
+  [[150, 170], [930, 170], [150, 1220], [930, 1220]].forEach(([x, y]) => c.fillText("⭐", x, y));
   c.textAlign = "center";
   fitText(c, "🎄 🎁 🎄", 200, 96, "#222");
-  fitText(c, ev.t || "Christmas Gift Exchange", 340, 64, "#0f3d2e");
-  fitText(c, me + ", you are buying a gift for", 510, 46, "#6b6257");
-  fitText(c, to, 720, 150, "#b3202c");
-  if (ev.b) fitText(c, "Budget: " + ev.b, 920, 50, "#222");
-  if (ev.d) fitText(c, "Exchange: " + ev.d, 1010, 50, "#222");
-  fitText(c, "🤫 Keep it a secret!", 1200, 48, "#6b6257");
+  fitText(c, ev.t || "圣诞礼物交换", 340, 64, "#0f3d2e");
+  fitText(c, me + "，你要送礼物给", 500, 46, "#6b6257");
+  fitText(c, to, 690, 150, "#b3202c");
+  const gift = giftOf(ev, to);
+  if (gift) fitText(c, "礼物：" + gift, 830, 66, "#0f3d2e");
+  if (ev.b) fitText(c, "预算：" + ev.b, 960, 50, "#222");
+  if (ev.d) fitText(c, "交换日期：" + ev.d, 1045, 50, "#222");
+  fitText(c, "🤫 记得保密哦！", 1200, 48, "#6b6257");
   return cv;
 }
-function initPlay(ev) {
+function initPlay(ev, src) {
   $("play").hidden = false;
-  const personal = Number.isInteger(ev.me), key = "spin-done-" + ev.id;
-  $("subtitle").textContent = ev.t || "Christmas gift exchange";
-  $("info").textContent = [ev.b && "Budget: " + ev.b, ev.d && "Exchange: " + ev.d].filter(Boolean).join(" · ");
-  const done = personal ? null : store.get(key);
-  const current = () => personal ? ev.me : done ?? (($("me").value === "") ? -1 : Number($("me").value));
+  const personal = src.me != null, done = src.done;
+  $("subtitle").textContent = ev.t || "圣诞礼物交换";
+  $("info").textContent = [ev.b && "预算：" + ev.b, ev.d && "交换日期：" + ev.d].filter(Boolean).join(" · ");
+  const current = () => personal ? src.me : (($("me").value === "") ? -1 : Number($("me").value));
   let rotation = 0;
 
   const wheelFor = i => ev.n.filter((_, j) => j !== i);
@@ -327,14 +579,13 @@ function initPlay(ev) {
     $("spin").disabled = i < 0;
     drawWheel(i < 0 ? ev.n : wheelFor(i));
   }
-  function show(i) {
-    const to = ev.n[personal ? ev.to : ev.r[i]];
+  function show(i, to) {
     const card = resultCard(ev, ev.n[i], to);
     $("resultImg").src = card.toDataURL("image/png");
-    $("resultImg").alt = ev.n[i] + ", you are buying a gift for " + to;
+    $("resultImg").alt = ev.n[i] + "，你要送礼物给 " + to + (giftOf(ev, to) ? "，礼物：" + giftOf(ev, to) : "");
     let file = null;
     card.toBlob(b => file = new File([b], "my-christmas-draw.png", { type: "image/png" }));
-    $("save").onclick = async () => {
+    $("save").onclick = $("save2").onclick = async () => {
       // Phones: share sheet has "Save Image". Elsewhere: download the file.
       if (file && navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
         try { await navigator.share({ files: [file] }); return; }
@@ -344,44 +595,153 @@ function initPlay(ev) {
     };
     $("result").hidden = false;
   }
-  function spin() {
+  async function spin() {
     const i = current();
     if (i < 0) return;
-    if (!personal && !confirm("Are you " + ev.n[i] + "? You can only draw as one person on this device.")) return;
-    if (!personal) store.set(key, i);
-    $("spin").disabled = true; $("me").disabled = true;
-    const labels = wheelFor(i), win = labels.indexOf(ev.n[personal ? ev.to : ev.r[i]]);
+    if (!personal && !confirm("你是 " + ev.n[i] + " 吗？一部电话只可以帮一个人抽哦。")) return;
+    initSound();
+    $("spin").disabled = true; $("me").disabled = true; $("spin").textContent = "转紧啦… 🎶";
+    $("wheelbox").classList.add("spinning");
+    $("wheelbox").scrollIntoView({ behavior: "smooth", block: "center" });
+    let to;
+    try { to = await src.draw(i); }
+    catch (e) {
+      alert(e.message);
+      $("spin").disabled = false; $("me").disabled = false; $("spin").textContent = "转动转盘 🎡";
+      $("wheelbox").classList.remove("spinning");
+      return;
+    }
+    const labels = wheelFor(i), win = labels.indexOf(to);
     const slice = 360 / labels.length;
     // pointer is at the top (270deg in canvas terms)
     const stop = 270 - (win + .5) * slice + (randInt(70) - 35) / 100 * slice;
-    rotation = 360 * 6 + ((stop % 360) + 360) % 360;
-    const anim = $("wheel").animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${rotation}deg)` }],
-      { duration: 5000, easing: "cubic-bezier(.15,.7,.1,1)", fill: "forwards" });
-    anim.onfinish = () => { $("spin").textContent = "Done 🎉"; show(i); $("result").scrollIntoView({ behavior: "smooth" }); };
+    const end = 360 * 8 + ((stop % 360) + 360) % 360;
+    const time = calm() ? 1500 : 7000, start = performance.now();
+    let last = -1, finished = false;
+    // wind back a little, then spin and slow down
+    const angle = t => t < .08 ? -25 * Math.sin(t / .08 * Math.PI / 2) : -25 + (end + 25) * (1 - Math.pow(1 - (t - .08) / .92, 4));
+    const frame = now => {
+      if (finished) return;
+      const t = Math.min(1, Math.max(0, now - start) / time), a = angle(t);
+      $("wheel").style.transform = `rotate(${a}deg)`;
+      const under = Math.floor((((270 - a) % 360) + 360) % 360 / slice);
+      if (under !== last) {
+        last = under; tone(1400, 0, .04, "square", .08);
+        $("pointer").animate?.([{ transform: "rotate(-22deg)" }, { transform: "rotate(0deg)" }], { duration: 90 });
+      }
+      if (t < 1) requestAnimationFrame(frame); else finish();
+    };
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      $("wheel").style.transform = `rotate(${end}deg)`;
+      $("wheelbox").classList.remove("spinning");
+      $("spin").textContent = "抽好了 🎉";
+      show(i, to); reveal(to, giftOf(ev, to)); src.after?.();
+    };
+    requestAnimationFrame(frame);
+    setTimeout(finish, time + 500); // in case the screen was off and frames stopped
   }
 
+  const drawn = () => { $("who").hidden = true; $("wheelbox").hidden = true; $("spin").hidden = true;
+    $("hello").textContent = "Hi " + ev.n[done.i] + "，这是你之前抽到的结果。"; show(done.i, done.to); };
+  if (done) return drawn();
   if (personal) {
     $("who").hidden = true;
-    $("hello").textContent = "Hi " + ev.n[ev.me] + "!";
+    $("hello").textContent = "Hi " + ev.n[src.me] + "！";
   } else {
-    $("me").replaceChildren(el("option", { value: "", textContent: "Choose your name…" }),
+    $("me").replaceChildren(el("option", { value: "", textContent: "选你的名字…" }),
       ...ev.n.map((n, i) => el("option", { value: i, textContent: n })));
     $("me").onchange = refresh;
-    if (done != null) { $("who").hidden = true; $("wheelbox").hidden = true; $("spin").hidden = true;
-      $("hello").textContent = "Hi " + ev.n[done] + ", here is your draw again."; show(done); return; }
   }
   refresh();
   $("spin").onclick = spin;
 }
 
+// Draw carried inside the link (no server, no board).
+function initStatic(ev) {
+  const personal = Number.isInteger(ev.me), key = "spin-done-" + ev.id;
+  const toName = i => ev.n[personal ? ev.to : ev.r[i]];
+  const i = personal ? null : store.get(key);
+  initPlay(ev, {
+    me: personal ? ev.me : null,
+    done: i == null ? null : { i, to: toName(i) },
+    draw: async i => { if (!personal) store.set(key, i); return toName(i); }
+  });
+}
+
+async function initLive(script, id, kind, secret) {
+  const store_ = "spin-live-" + id, key = kind === "p" ? secret : store.get(store_);
+  const view = () => call(script, { action: "view", id, key: kind === "p" ? secret : store.get(store_) });
+  const renderBoard = v => {
+    $("boardbox").hidden = false;
+    $("board").replaceChildren(...(v.board.length
+      ? v.board.map(x => el("li", { className: x.from ? "me" : "", textContent: (x.from || "xxxx") + " 送给 " + x.to }))
+      : [el("li", { textContent: "还没有人抽，快来抢第一！" })]));
+  };
+  const update = () => view().then(renderBoard).catch(() => {});
+  const v = await call(script, { action: "view", id, key });
+  if (kind === "p" && !v.me) throw new Error("这个 link 已经失效，请问主办人。");
+  initPlay({ id, t: v.t, b: v.b, d: v.d, n: v.n, g: v.g }, {
+    me: v.me ? v.me.i : null,
+    done: v.me && v.me.to ? { i: v.me.i, to: v.me.to } : null,
+    draw: async i => {
+      const r = await call(script, { action: "spin", id, i, key: kind === "p" ? secret : undefined });
+      if (kind !== "p") store.set(store_, r.key);
+      return r.to;
+    },
+    after: update
+  });
+  renderBoard(v);
+  setInterval(() => { if (!document.hidden) update(); }, 20000);
+}
+
+function showMaster(title, people, linkFor) {
+  $("master").hidden = false;
+  $("subtitle").textContent = title || "圣诞礼物交换";
+  $("masterList").replaceChildren(...people.map(p => el("div", { className: "row" },
+    el("span", { style: "flex:1", textContent: `${p.name} → ${p.to}` + (p.gift ? `（${p.gift}）` : "") + (p.spun === undefined ? "" : p.spun ? " ✅" : " ⏳ 还没抽") }),
+    copyButton(linkFor(p), "Copy 他的 link"))));
+}
+
+async function initLiveMaster(script, id, admin) {
+  const load = async () => {
+    const v = await call(script, { action: "admin", id, admin });
+    const root = location.href.split("#")[0] + `#live.${script}.${id}`;
+    showMaster(v.t, v.people, p => `${root}.p.${p.key}`);
+  };
+  await load();
+  setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 20000);
+}
+
 // ---------- start ----------
 window.addEventListener("hashchange", () => location.reload());
-if (location.hash.length > 1) {
+$("mute").textContent = muted ? "🔇" : "🔊";
+$("mute").onclick = () => { muted = !muted; store.set("spin-muted", muted); $("mute").textContent = muted ? "🔇" : "🔊"; initSound(); };
+startSnow();
+let phase = 0;
+setInterval(() => {
+  if ($("play").hidden || (calm() && phase)) return;
+  drawRim(++phase);
+}, 350);
+drawRim(0);
+const bad = message => {
+  $("play").hidden = true; $("bad").hidden = false;
+  if (message) $("bad").textContent = message;
+};
+if (location.hash.startsWith("#live.")) {
+  const [, script, id, kind, secret] = location.hash.slice(1).split(".");
+  (kind === "a" ? initLiveMaster(script, id, secret) : initLive(script, id, kind, secret)).catch(e => bad(e.message));
+} else if (location.hash.length > 1) {
   try {
     const ev = decode(location.hash.slice(1));
     if (!Array.isArray(ev.n) || !(Array.isArray(ev.r) || Number.isInteger(ev.to))) throw new Error("bad");
-    initPlay(ev);
-  } catch { $("play").hidden = true; $("bad").hidden = false; }
+    if (ev.m) {
+      const base = location.href.split("#")[0], { m, r, ...event } = ev;
+      showMaster(ev.t, ev.n.map((name, i) => ({ name, to: ev.n[r[i]], gift: ev.g?.[r[i]], i })),
+        p => base + "#" + encode({ ...event, me: p.i, to: r[p.i] }));
+    } else initStatic(ev);
+  } catch { bad(); }
 } else initSetup();
 </script>
 </body>
