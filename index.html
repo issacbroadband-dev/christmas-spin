@@ -748,6 +748,14 @@ async function initLive(script, id, kind, secret) {
   setInterval(() => { if (!document.hidden) update(); }, 20000);
 }
 
+function showMaster(title, people, linkFor) {
+  $("master").hidden = false;
+  $("subtitle").textContent = title || "圣诞礼物交换";
+  $("masterList").replaceChildren(...people.map(p => el("div", { className: "row" },
+    el("span", { style: "flex:1", textContent: `${p.name} → ${p.to}` + (p.gift ? `（${p.gift}）` : "") + (p.spun === undefined ? "" : p.spun ? " ✅" : " ⏳ 还没抽") }),
+    copyButton(linkFor(p), "Copy 他的 link"))));
+}
+
 async function initLiveMaster(script, id, admin) {
   const load = async () => {
     const v = await call(script, { action: "admin", id, admin });
